@@ -4,6 +4,8 @@
 #include <complex>
 #include <vector>
 #include <cstdint>
+#include <algorithm>
+#include <execution>
 
 constexpr unsigned short TPS = 60;
 constexpr unsigned int WIDTH = 6400;
@@ -24,8 +26,12 @@ bool mandelbrot(std::complex<double> c, int maxIterations) {
 
 void draw(sf::Texture& texture, int maxIterations) {
 	std::vector<std::uint8_t> pixels(WIDTH * HEIGHT * 4);
-	for (std::size_t x = 0; x < WIDTH; x++) {
-		for (std::size_t y = 0; y < HEIGHT; y++) {
+
+	std::vector<std::size_t> rows(HEIGHT);
+	std::iota(rows.begin(), rows.end(), 0);
+
+	std::for_each(std::execution::par, rows.begin(), rows.end(), [&](std::size_t y) {
+		for (std::size_t x = 0; x < WIDTH; x++) {
 			double real = (static_cast<double>(x) / (WIDTH / 4.0)) - 3.0;
 			double imag = ((static_cast<double>(y) / (HEIGHT / 4.0)) - 2.0) * -1.0;
 
@@ -37,7 +43,8 @@ void draw(sf::Texture& texture, int maxIterations) {
 			pixels[i + 2] = (isInSet ? 255 : 0);
 			pixels[i + 3] = 255;
 		}
-	}
+	});
+
 	texture.update(pixels.data());
 }
 
