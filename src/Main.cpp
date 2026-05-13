@@ -7,10 +7,11 @@
 #include <algorithm>
 #include <execution>
 
+// max size: 32768
 constexpr unsigned short TPS = 60;
 constexpr unsigned int WIDTH = 12800;
 constexpr unsigned int HEIGHT = 12800;
-constexpr double BAILOUT = 1000;
+constexpr int BAILOUT = 1000;
 
 enum class InterpolationType {
 	RootLerp,
@@ -24,7 +25,7 @@ double mandelbrot(std::complex<double> c, int maxIterations) {
 	std::complex<double> z = c;
 
 	for (int i = 0; i < maxIterations; i++) {
-		if (z.real() * z.real() + z.imag() * z.imag() >= BAILOUT * BAILOUT)
+		if (z.real() * z.real() + z.imag() * z.imag() >= static_cast<double>(BAILOUT * BAILOUT))
 			return static_cast<double>(i) + 1.0 - (std::log(std::log(std::abs(z))) / std::log(2.0));
 
 		z = (z * z) + c;
@@ -75,18 +76,25 @@ void drawFractal(sf::Texture& texture, int maxIterations, InterpolationType inte
 }
 
 int main() {
+	sf::Shader shader;
+	if (!shader.loadFromFile("mandelbrot.frag", sf::Shader::Type::Fragment)) {
+		std::cout << "Error: could not load fragment shader" << std::endl;
+		return -1;
+	}
+
 	for (int maxIterations = 10; maxIterations <= 10000; maxIterations *= 10) {
 		std::cout << "Computing fractal image for " << maxIterations << " iterations..." << std::endl;
 		sf::Clock clock;
 
-		sf::Texture texture(sf::Vector2u(WIDTH, HEIGHT));
-		sf::Sprite sprite(texture);
+		sf::RectangleShape rs(sf::Vector2f(WIDTH, HEIGHT));
 
-		drawFractal(texture, maxIterations, InterpolationType::LogarithmicFixedScale);
+		shader.setUniform("u_resolution", sf::Vector2f(WIDTH, HEIGHT));
+		shader.setUniform("u_maxIterations", maxIterations);
+		shader.setUniform("u_bailout", BAILOUT);
 
 		sf::RenderTexture renderTexture(sf::Vector2u(WIDTH, HEIGHT));
 		renderTexture.clear(sf::Color::Black);
-		renderTexture.draw(sprite);
+		renderTexture.draw(rs, &shader);
 		renderTexture.display();
 
 		sf::Image image = renderTexture.getTexture().copyToImage();
